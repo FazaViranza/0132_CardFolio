@@ -27,8 +27,10 @@ class AuthRepository(
             val result = api.refresh(RefreshRequest(refresh))
             tokenStore.save(result.accessToken, result.refreshToken)
             true
-        } catch (_: Exception) {
-            tokenStore.clear()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if ((error as? retrofit2.HttpException)?.code() == 401) tokenStore.clear()
             false
         }
     }
