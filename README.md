@@ -60,7 +60,7 @@ Acuan pengembangan adalah **CARDFOLIO-SRS-v0.1** tertanggal 29 November 2026. Ca
 - CardListRepository menulis ID koleksi, wishlist dan catatan ke `binder_<id>.json` per akun dengan AtomicFile. Token tersimpan terpisah. Aplikasi tidak menggunakan Room.
 - Coil memuat gambar dari [Limitless](https://limitlesstcg.com/cards). Katalog lokal menggabungkan [Delta Reign](app/src/main/java/com/example/cardfolio/data/catalog/DeltaReignCatalog.kt) dan [data ekspansi](app/src/main/assets/expansions.tsv).
 
-Pada 26 Desember 2026, 15 unit test, 8 tes instrumentasi standar pada masing-masing dari dua emulator, 1 tes admin dan 4 tahap sinkronisasi lulus. Tes API juga lulus. Dua emulator bertukar data melalui HTTPS saat deployment dan melalui API lokal terisolasi dalam rangkaian P3. Sinkronisasi diuji setelah login atau refresh. HP fisik dan kualitas visual efek 3D belum diverifikasi.
+Pada 28 Desember, 15 unit test, 10 tes instrumentasi standar, 1 tes admin, 4 tahap sinkronisasi dan 1 alur akun lulus. Tes API dijalankan terpisah pada PostgreSQL sementara. Pengujian dua emulator melalui HTTPS dilakukan saat deployment. Perangkat lain membaca perubahan saat login atau refresh. Pengujian HP fisik masih terbuka.
 
 Jika 10.0.2.2 mengalami timeout, gunakan pemetaan ADB berikut untuk build debug. Ulangi pemetaan setelah emulator dimulai ulang.
 
@@ -85,7 +85,7 @@ Di Linux atau macOS gunakan `bash gradlew` sebagai pengganti `.\gradlew.bat`. Ja
 
 ## 4. Progres mingguan
 
-Rekap diperbarui 26 Desember 2026. Tanggal commit dikonversi ke WIB. Rentang pertemuan dikelompokkan berdasarkan minggu kalender Senin–Minggu, dengan periode terakhir dibatasi tenggat 30 Desember. Nomor pertemuan merupakan pemetaan kalender, bukan bukti kehadiran.
+Rekap diperbarui 29 Desember 2026. Tanggal commit dikonversi ke WIB. Rentang pertemuan dikelompokkan berdasarkan minggu kalender Senin–Minggu, dengan periode terakhir dibatasi tenggat 30 Desember. Nomor pertemuan merupakan pemetaan kalender, bukan bukti kehadiran.
 
 Sebelum pemisahan repository, terdapat 60 commit di `master`. Perubahan dari branch [feature/full-cardfolio-build](https://github.com/FazaViranza/0132_CardFolio/tree/33178fe2750ed4c4a7a12fb964ba02dbfec50877) juga dicantumkan bila relevan. Minggu tanpa commit tidak diisi dengan pekerjaan dari tanggal lain.
 
@@ -131,4 +131,5 @@ Tidak ditemukan commit pada periode ini dalam riwayat yang diperiksa.
 
 ### Pertemuan 16 · 28–30 Desember
 
-Periode belum berlangsung saat rekap dibuat. Rencana 28–30 Desember mencakup pemeriksaan perangkat fisik, latihan demo dan pencatatan hasil aktual beserta bukti.
+- **28 Des** — [Pemulihan data saat jaringan gagal](https://github.com/FazaViranza/0132_CardFolio/commit/c5bb26d), [perbaikan status sinkronisasi](https://github.com/FazaViranza/0132_CardFolio/commit/4adf94a) dan [uji alur akun](https://github.com/FazaViranza/0132_CardFolio/commit/c75912a). Lint debug selesai dengan 0 error dan 13 saran pembaruan versi.
+- **29 Des** — [Pengujian keamanan API](https://github.com/FazaViranza/0132_API_CardFolio/blob/main/test/api.mjs) memeriksa sesi, role dan pemisahan akun. Setelah kartu yang sama disimpan oleh A dan B, penghapusan oleh A menghilangkan baris A di PostgreSQL. Catatan B dan kartu katalog tetap ada. Pengujian ini mencakup Collection serta Wishlist.
