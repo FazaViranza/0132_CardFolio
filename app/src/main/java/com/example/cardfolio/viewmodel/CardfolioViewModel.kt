@@ -69,7 +69,7 @@ class CardfolioViewModel internal constructor(
                     cache = repository
                     val (owned, wanted, notes) = withContext(Dispatchers.IO) { repository.load() }
                     val saved = BinderState(cards, owned, wanted - owned, id, notes)
-                    if (id == 0L) current.value = saved else syncFrom(saved)
+                    syncFrom(saved)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -95,7 +95,6 @@ class CardfolioViewModel internal constructor(
             open(id)
             return
         }
-        if (id == 0L) return
         syncFrom(current.value)
     }
 
@@ -147,12 +146,10 @@ class CardfolioViewModel internal constructor(
     private fun change(id: String, owned: Boolean, add: Boolean) {
         if (!owned && add && id in current.value.owned) return
         runOperation(R.string.change_failed) {
-            if (account != 0L) {
-                if (owned) {
-                    if (add) api.addToCollection(id) else api.removeFromCollection(id)
-                } else {
-                    if (add) api.addToWishlist(id) else api.removeFromWishlist(id)
-                }
+            if (owned) {
+                if (add) api.addToCollection(id) else api.removeFromCollection(id)
+            } else {
+                if (add) api.addToWishlist(id) else api.removeFromWishlist(id)
             }
             val before = if (add) current.value else current.value.copy(notes = current.value.notes - id)
             val ids = if (owned) before.owned else before.wanted
@@ -167,8 +164,7 @@ class CardfolioViewModel internal constructor(
         if (text.length > 200 || (id !in state.owned && id !in state.wanted)) return
         val list = if (id in state.owned) "collection" else "wishlist"
         runOperation(R.string.change_failed) {
-            val note = if (account == 0L) text.trim()
-                else api.updateNote(list, id, EntryNote(text.trim())).note
+            val note = api.updateNote(list, id, EntryNote(text.trim())).note
             state.copy(error = null, notes = if (note.isEmpty()) state.notes - id else state.notes + (id to note))
         }
     }
