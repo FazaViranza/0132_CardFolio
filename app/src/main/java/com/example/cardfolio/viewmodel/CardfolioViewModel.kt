@@ -36,8 +36,11 @@ private fun ApiCard.model() =
         imageUrl,
     )
 
-class CardfolioViewModel(application: Application) : AndroidViewModel(application) {
-    private val api = ApiClient.create(TokenStore(application))
+class CardfolioViewModel internal constructor(
+    application: Application,
+    private val api: CardfolioApi,
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, ApiClient.create(TokenStore(application)))
     private val bundled =
         viewModelScope.async(Dispatchers.IO) {
             deltaReignCards +
@@ -49,7 +52,7 @@ class CardfolioViewModel(application: Application) : AndroidViewModel(applicatio
     val state = current.asStateFlow()
     private var task: Job? = null
     private var account: Long? = null
-    private lateinit var cache: CardListRepository
+    private var cache: CardListRepository? = null
 
     fun open(id: Long) {
         if (account == id) return
@@ -59,44 +62,72 @@ class CardfolioViewModel(application: Application) : AndroidViewModel(applicatio
         current.value = BinderState(cards = emptyList(), busy = true)
         task =
             viewModelScope.launch {
-                val cards = bundled.await()
-                ensureActive()
-                val repository = withContext(Dispatchers.IO) { CardListRepository(context, id) }
-                cache = repository
-                val (owned, wanted, notes) = withContext(Dispatchers.IO) { repository.load() }
-                current.value = BinderState(cards, owned, wanted - owned, id, notes)
-                if (id != 0L) sync()
+                try {
+                    val cards = bundled.await()
+                    ensureActive()
+                    val repository = withContext(Dispatchers.IO) { CardListRepository(context, id) }
+                    cache = repository
+                    val (owned, wanted, notes) = withContext(Dispatchers.IO) { repository.load() }
+                    val saved = BinderState(cards, owned, wanted - owned, id, notes)
+                    if (id == 0L) current.value = saved else syncFrom(saved)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    ensureActive()
+                    cache = null
+                    current.value = BinderState(emptyList(), ownerId = id, error = R.string.cache_failed)
+                }
             }
     }
 
     fun close() {
         task?.cancel()
+        cache = null
         account = null
         current.value = BinderState(cards = emptyList())
     }
 
     fun sync() {
-        runOperation(R.string.sync_failed) {
+        val id = account ?: return
+        if (current.value.busy) return
+        if (cache == null) {
+            close()
+            open(id)
+            return
+        }
+        if (id == 0L) return
+        syncFrom(current.value)
+    }
+
+    private fun syncFrom(saved: BinderState) {
+        runOperation(R.string.sync_failed, saved) {
             val cards = withContext(Dispatchers.Default) { api.cards().cards.map { it.model() } }
             val collection = api.collection().cards
             val wishlist = api.wishlist().cards
             val owned = collection.map { it.id }.toSet()
             val wanted = wishlist.map { it.id }.toSet()
+            val ids = cards.map { it.id }.toSet()
+            require(ids.size == cards.size && ids.containsAll(owned) && ids.containsAll(wanted))
+            require(owned.intersect(wanted).isEmpty())
             val notes = (wishlist + collection).associate { it.id to it.note.orEmpty() }
                 .filterValues { it.isNotEmpty() }
             BinderState(cards, owned, wanted - owned, requireNotNull(account), notes)
         }
     }
 
-    private fun runOperation(@StringRes message: Int, action: suspend () -> BinderState) {
-        if (account == null || current.value.busy) return
-        current.value = current.value.copy(busy = true, error = null)
+    private fun runOperation(
+        @StringRes message: Int,
+        before: BinderState = current.value,
+        action: suspend () -> BinderState,
+    ) {
+        if (account == null || before.busy) return
+        val repository = cache ?: return
+        current.value = before.copy(busy = true, error = null)
         task =
             viewModelScope.launch {
                 try {
                     val result = action()
                     ensureActive()
-                    val repository = cache
                     withContext(Dispatchers.IO) { repository.save(result.owned, result.wanted, result.notes) }
                     current.value = result.copy(busy = false)
                 } catch (e: CancellationException) {
