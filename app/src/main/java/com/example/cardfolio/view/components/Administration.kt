@@ -81,7 +81,7 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit) {
                             Text(name, style = MaterialTheme.typography.titleMedium)
                             Text(id)
                             val count = model.sets.find { it.code == id }?.total ?: 0
-                            if (!cards) Text(stringResource(R.string.manage_count, count))
+                            if (!cards) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.card_count, count, count))
                             Row {
                                 TextButton(enabled = !model.busy && !binder.busy, onClick = { select(false) }) {
                                     Text(stringResource(R.string.manage_edit))
