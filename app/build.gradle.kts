@@ -79,20 +79,20 @@ dependencies {
 
     // Lifecycle & MVVM
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
+    implementation(libs.runtimeCompose)
+    implementation(libs.viewmodelCompose)
 
     // Navigation Compose
-    implementation("androidx.navigation:navigation-compose:2.8.3")
+    implementation(libs.navigationCompose)
 
     // Card image loading
-    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation(libs.coilCompose)
 
     // REST API and secure token storage
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.retrofitClient)
+    implementation(libs.retrofitGson)
+    implementation(libs.okhttpLogging)
+    implementation(libs.securityCrypto)
 
     // Unit Testing
     testImplementation(libs.junit)
