@@ -1,5 +1,6 @@
 package com.example.cardfolio.data.repository
 
+import androidx.core.content.edit
 import android.content.Context
 import android.util.AtomicFile
 import org.json.JSONArray
@@ -46,8 +47,11 @@ class CardListRepository(context: Context, accountId: Long) {
         val memo = JSONObject(notes)
         val cards = JSONArray(owned)
         val wishes = JSONArray(wanted - owned)
-        prefs.edit().putString("owned", cards.toString())
-            .putString("wanted", wishes.toString()).putString("notes", memo.toString()).apply()
+        prefs.edit {
+            putString("owned", cards.toString())
+            putString("wanted", wishes.toString())
+            putString("notes", memo.toString())
+        }
         val data = JSONObject().put("owned", cards).put("wanted", wishes).put("notes", memo)
         try {
             val stream = file.startWrite()
