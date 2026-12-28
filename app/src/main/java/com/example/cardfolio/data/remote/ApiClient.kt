@@ -57,13 +57,15 @@ object ApiClient {
                                 .build()
                             refreshClient.newCall(request).execute().use { refreshResponse ->
                                 if (!refreshResponse.isSuccessful) {
-                                    if (refreshResponse.code == 401) tokenStore.clear()
+                                    if (refreshResponse.code != 401) throw java.io.IOException("Session renewal unavailable")
+                                    tokenStore.clear()
                                     null
                                 } else {
                                     val payload = Gson().fromJson(
                                         refreshResponse.body?.string(),
                                         AuthResponse::class.java
                                     )
+                                    require(payload.accessToken.isNotBlank() && payload.refreshToken.isNotBlank())
                                     tokenStore.save(payload.accessToken, payload.refreshToken)
                                     response.request.newBuilder()
                                         .header("Authorization", "Bearer ${payload.accessToken}")
@@ -71,7 +73,7 @@ object ApiClient {
                                 }
                             }
                         }.getOrElse {
-                            null
+                            throw java.io.IOException("Unable to renew session", it)
                         }
                     }
                 }
