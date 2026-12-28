@@ -1,6 +1,5 @@
 package com.example.cardfolio.viewmodel
 
-import androidx.core.content.edit
 import android.app.Application
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
@@ -51,22 +50,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private val demo = application.getSharedPreferences("demo_profile", 0)
-
-    fun enterDemo() {
-        if (_state.value.loading) return
-        val app = getApplication<Application>()
-        val defaultName = app.getString(R.string.demo_name)
-        val user =
-            ApiUser(
-                0L,
-                demo.getString("name", defaultName) ?: defaultName,
-                app.getString(R.string.demo_email),
-                app.getString(R.string.demo_role),
-            )
-        _state.value = AuthUiState(loading = false, authenticated = true, user = user)
-    }
-
     fun login(email: String, password: String) = authenticate {
         authRepository.login(email.trim(), password)
     }
@@ -100,16 +83,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateName(name: String) {
         if (name.trim().length !in 2..60) return
-        val user = _state.value.user ?: return
-        if (user.id == 0L) {
-            demo.edit { putString("name", name.trim()) }
-            _state.value =
-                _state.value.copy(
-                    user = user.copy(name = name.trim()),
-                    message = R.string.saved_local,
-                )
-            return
-        }
+        if (_state.value.user == null) return
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, error = null, message = null)
             try {
@@ -131,10 +105,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logout() {
-        if (_state.value.user?.id == 0L) {
-            _state.value = AuthUiState(loading = false)
-            return
-        }
         _state.value = AuthUiState(initializing = true)
         viewModelScope.launch {
             try {
