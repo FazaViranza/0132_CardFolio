@@ -1,5 +1,6 @@
 package com.example.cardfolio.viewmodel
 
+import androidx.core.content.edit
 import android.app.Application
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
@@ -101,7 +102,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         if (name.trim().length !in 2..60) return
         val user = _state.value.user ?: return
         if (user.id == 0L) {
-            demo.edit().putString("name", name.trim()).apply()
+            demo.edit { putString("name", name.trim()) }
             _state.value =
                 _state.value.copy(
                     user = user.copy(name = name.trim()),
