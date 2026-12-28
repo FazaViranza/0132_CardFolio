@@ -15,21 +15,32 @@ class CardfolioNavigationTest {
 
     private fun awaitText(id: Int) {
         val text = label(id)
-        ui.waitUntil(10_000) {
+        ui.waitUntil(30_000) {
             ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
-    private fun openDemo() {
-        awaitText(R.string.try_demo)
-        ui.onNodeWithText(label(R.string.try_demo)).performScrollTo().performClick()
+    private fun openCollector() {
+        check(BuildConfig.CARDFOLIO_API_BASE_URL == "http://127.0.0.1:14613/")
+        val trial = requireNotNull(androidx.test.platform.app.InstrumentationRegistry
+            .getArguments().getString("trial")) + "nav"
+        val signIn = hasText(label(R.string.sign_in)) and hasClickAction()
+        ui.waitUntil(30000) {
+            ui.onAllNodes(signIn).fetchSemanticsNodes().isNotEmpty() ||
+                ui.onAllNodesWithText(label(R.string.home)).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (ui.onAllNodes(signIn).fetchSemanticsNodes().isNotEmpty()) {
+            ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("$trial@example.org")
+            ui.onAllNodes(hasSetTextAction())[1].performTextReplacement(trial)
+            ui.onNode(signIn).performScrollTo().performClick()
+        }
         awaitText(R.string.home)
         ui.waitForIdle()
     }
 
     @Test
     fun backFromDetailRestoresCatalogQueryAcrossTabs() {
-        openDemo()
+        openCollector()
         ui.onNodeWithText(label(R.string.catalog)).performClick()
         ui.onNode(hasSetTextAction()).performTextInput("DLR-008")
         ui.onNodeWithText("Shaymin").performClick()
@@ -44,7 +55,7 @@ class CardfolioNavigationTest {
 
     @Test
     fun notesFollowCardFromWishlistToCollection() {
-        openDemo()
+        openCollector()
         ui.onNodeWithText(label(R.string.catalog)).performClick()
         ui.onNode(hasSetTextAction()).performTextInput("DLR-008")
         ui.onNodeWithText("Shaymin").performClick()
@@ -77,7 +88,7 @@ class CardfolioNavigationTest {
 
     @Test
     fun saveFindEditApplyAndDeleteFilter() {
-        openDemo()
+        openCollector()
         ui.onNodeWithText(label(R.string.profile)).performClick()
         ui.onNodeWithText(label(R.string.manage_cards)).assertDoesNotExist()
         ui.onNodeWithText(label(R.string.catalog)).performClick()
@@ -117,7 +128,7 @@ class CardfolioNavigationTest {
 
     @Test
     fun searchPersonalLists() {
-        openDemo()
+        openCollector()
         ui.onNodeWithText(label(R.string.catalog)).performClick()
         for ((tab, id) in listOf(R.string.collection to "LOR-TG5", R.string.wishlist to "DLR-140")) {
             ui.onNodeWithText(label(tab)).performClick()
@@ -132,7 +143,7 @@ class CardfolioNavigationTest {
 
     @Test
     fun appearanceSwitchUpdatesProfileAndKeepsDestination() {
-        openDemo()
+        openCollector()
         ui.onNodeWithText(label(R.string.profile)).performClick()
         val toggle = ui.onNodeWithText(label(R.string.dark_mode))
         toggle.performScrollTo()
