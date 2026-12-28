@@ -23,7 +23,6 @@ import com.example.cardfolio.viewmodel.AuthUiState
 @Composable
 fun AuthScreen(
     state: AuthUiState,
-    onDemo: () -> Unit,
     onLogin: (String, String) -> Unit,
     onRegister: (String, String, String) -> Unit,
 ) {
@@ -146,24 +145,6 @@ fun AuthScreen(
                     else stringResource(R.string.new_account)
                 )
             }
-        }
-        if (com.example.cardfolio.BuildConfig.DEBUG) {
-            Spacer(Modifier.height(dimensionResource(R.dimen.space_14)))
-            OutlinedButton(
-                onClick = onDemo,
-                enabled = !state.loading,
-                colors =
-                    ButtonDefaults.outlinedButtonColors(
-                        containerColor = colorResource(R.color.panel)
-                    ),
-            ) {
-                Text(stringResource(R.string.try_demo))
-            }
-            Text(
-                stringResource(R.string.demo_hint),
-                color = Slate,
-                fontSize = textDimension(R.dimen.text_caption),
-            )
         }
     }
 }
