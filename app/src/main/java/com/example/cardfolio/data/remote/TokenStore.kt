@@ -1,5 +1,6 @@
 package com.example.cardfolio.data.remote
 
+import androidx.core.content.edit
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -18,17 +19,17 @@ class TokenStore(context: Context) {
     )
 
     fun save(accessToken: String, refreshToken: String) {
-        preferences.edit()
-            .putString(KEY_ACCESS, accessToken)
-            .putString(KEY_REFRESH, refreshToken)
-            .apply()
+        preferences.edit {
+            putString(KEY_ACCESS, accessToken)
+            putString(KEY_REFRESH, refreshToken)
+        }
     }
 
     fun accessToken(): String? = preferences.getString(KEY_ACCESS, null)
     fun refreshToken(): String? = preferences.getString(KEY_REFRESH, null)
 
     fun clear() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 
     companion object {
