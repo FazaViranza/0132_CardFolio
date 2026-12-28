@@ -1,5 +1,6 @@
 package com.example.cardfolio
 
+import androidx.core.content.edit
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
             CardFolioTheme(dark) {
                 Sky {
                     CardfolioApp(dark) { enabled ->
-                        preferences.edit().putBoolean("dark", enabled).apply()
+                        preferences.edit { putBoolean("dark", enabled) }
                         configureBars(enabled)
                         dark = enabled
                     }
@@ -323,7 +324,7 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun MissingCard(onBack: () -> Unit) {
+internal fun MissingCard(onBack: () -> Unit) {
     Box(
         Modifier.fillMaxSize().padding(dimensionResource(R.dimen.screen_margin)),
         contentAlignment = Alignment.Center,
