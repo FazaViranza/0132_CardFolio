@@ -78,6 +78,20 @@ class AdminFlowTest {
             fill(6,"http://example.org/card.png")
             ui.onNodeWithText(text(R.string.save_changes)).assertIsNotEnabled()
             fill(6,"")
+            ui.onNodeWithText(text(R.string.save_changes)).assertIsNotEnabled()
+            val art = "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/DLR/DLR_001_R_EN.png"
+            fill(6,art)
+            waitFor(text(R.string.admin_image_ready))
+            fill(6,"https://invalid.invalid/no-image.png")
+            ui.onNodeWithText(text(R.string.save_changes)).assertIsNotEnabled()
+            fill(6,art)
+            waitFor(text(R.string.admin_image_ready))
+            for (index in listOf(0,1,2,3,4,5)) {
+                val valid = listOf(code+"-1","Trial card","1","Trainer","Water","Common")[index]
+                fill(index,"a")
+                ui.onNodeWithText(text(R.string.save_changes)).assertIsNotEnabled()
+                fill(index,valid)
+            }
             tap(R.string.save_changes)
             waitFor(text(R.string.manage_add))
             search(code)
