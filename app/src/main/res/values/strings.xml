@@ -184,5 +184,11 @@
     <string name="admin_art">Card image</string>
     <string name="admin_preview">Preview of %1$s</string>
     <string name="admin_art_empty">Enter an HTTPS image URL to preview the card.</string>
-    <string name="admin_https_required">Use a valid HTTPS image URL.</string>
+    <string name="admin_https_required">Use an HTTPS URL without credentials or spaces (max 2048 characters).</string>
+    <string name="admin_code_error">Start with a letter or number. Use A–Z, a–z, 0–9, _ or - (max %1$d).</string>
+    <string name="admin_number_error">Enter a whole number from 0 to 2147483647.</string>
+    <string name="admin_length_error">Maximum %1$d characters.</string>
+    <string name="admin_type_error">Each type can contain up to 50 characters.</string>
+    <string name="admin_required">This field is required.</string>
+    <string name="admin_forbidden">Admin access required. Sign in again.</string>
 </resources>
