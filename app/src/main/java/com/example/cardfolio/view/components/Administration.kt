@@ -54,8 +54,10 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
     var deleting by remember { mutableStateOf(false) }
     val fields = draft
     val issues = remember(fields, cards) {
-        fields.orEmpty().mapValues { (key, value) -> adminIssue(key, value, cards) }
+        fields.orEmpty().mapValues { (key, value) -> adminIssue(key, value, cards, fields.orEmpty()) }
     }
+    val source = if (cards && !deleting) fields?.get("imageUrl").orEmpty().trim() else ""
+    val artwork = rememberAdminArtwork(source)
     val cancel = {
         if (!model.busy) {
             model.error = 0
@@ -152,7 +154,7 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                         .padding(vertical = dimensionResource(R.dimen.space_12)),
                     verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_16)),
                 ) {
-                    if (cards) AdminCardPreview(fields.getValue("name"), fields.getValue("imageUrl"))
+                    if (cards) AdminCardPreview(fields.getValue("name"), source, artwork)
                     labels.forEach { (key, label) ->
                         val section = when (key) {
                             "id" -> R.string.admin_identity
@@ -164,7 +166,9 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                             Text(stringResource(section), color = Tide,
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
-                        val issue = issues[key]?.takeIf { fields.getValue(key).isNotEmpty() }
+                        val issue = issues[key]?.takeIf {
+                            fields.getValue(key).isNotEmpty() || key == "types" || key == "imageUrl"
+                        }
                         if (key == "expansionCode") {
                             var show by remember { mutableStateOf(false) }
                             Box {
@@ -181,7 +185,7 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                         } else OutlinedTextField(fields.getValue(key), {
                             draft = fields + (key to if (key == "imageUrl") it.trim() else it)
                         },
-                            isError = issue != null,
+                            isError = issue != null || (key == "imageUrl" && artwork.failed),
                             supportingText = if (issue == null) null else ({
                                 val limit = issue.limit
                                 Text(if (limit == null) stringResource(issue.message)
@@ -189,6 +193,14 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                             }),
                             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(label)) },
                             enabled = !model.busy && (original == null || key !in listOf("id","code")))
+                        if (key == "imageUrl" && issue == null) {
+                            val status = when {
+                                artwork.failed -> R.string.admin_image_failed
+                                artwork.bitmap != null -> R.string.admin_image_ready
+                                else -> R.string.admin_image_wait
+                            }
+                            Text(stringResource(status), color = if (artwork.failed) Berry else Tide)
+                        }
                     }
                 }
             }
@@ -199,7 +211,9 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                     if (it == "expansionCode") scope.orEmpty() else ""
                 }
             }) { Text(stringResource(if (model.error == 0) R.string.manage_add else R.string.manage_retry)) }
-            else Button(enabled = !model.busy && !binder.busy && issues.values.all { it == null }, onClick = {
+            else Button(enabled = !model.busy && !binder.busy && issues.values.all { it == null } &&
+                (!cards || artwork.bitmap != null), onClick = {
+                if (draft != fields || (cards && artwork.bitmap == null)) return@Button
                 model.submit(cards, original, false, fields) {
                     draft = null
                     original = null
