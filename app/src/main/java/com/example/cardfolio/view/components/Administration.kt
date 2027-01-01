@@ -169,7 +169,18 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                         val issue = issues[key]?.takeIf {
                             fields.getValue(key).isNotEmpty() || key == "types" || key == "imageUrl"
                         }
-                        if (key == "expansionCode") {
+                        val choices = adminChoices[key]
+                        if (choices != null) {
+                            AdminChoiceField(
+                                label = label,
+                                choices = choices,
+                                value = fields.getValue(key),
+                                multiple = key == "types",
+                                enabled = !model.busy,
+                                issue = issue,
+                                onChange = { draft = fields + (key to it) },
+                            )
+                        } else if (key == "expansionCode") {
                             var show by remember { mutableStateOf(false) }
                             Box {
                                 OutlinedButton(onClick = { show = true }, modifier = Modifier.fillMaxWidth(), enabled = !model.busy) {
