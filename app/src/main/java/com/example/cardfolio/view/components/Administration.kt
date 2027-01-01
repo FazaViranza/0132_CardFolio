@@ -6,6 +6,9 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.font.FontWeight
+import com.example.cardfolio.ui.theme.*
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,10 +24,24 @@ private val cardLabels = linkedMapOf(
 private val setLabels = linkedMapOf("code" to R.string.manage_code, "name" to R.string.manage_name)
 
 @Composable
-fun Administration(account: Long, binder: BinderState, refresh: () -> Unit) {
+fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dashboard: Boolean = false) {
     val model: AdminViewModel = viewModel(key = "admin-$account")
     var mode by remember { mutableStateOf<Boolean?>(null) }
-    for (cards in listOf(true, false)) {
+    var scope by remember { mutableStateOf<String?>(null) }
+    if (dashboard) {
+        LaunchedEffect(account) { model.load() }
+        AdminDashboard(
+            model = model,
+            total = binder.cards.size,
+            enabled = !binder.busy && !model.busy,
+            sync = { model.load(); refresh() },
+            open = { manageCards, code ->
+                scope = code
+                mode = manageCards
+                if (model.error != 0) model.load()
+            },
+        )
+    } else for (cards in listOf(true, false)) {
         OutlinedButton(enabled = !binder.busy && !model.busy, modifier = Modifier.fillMaxWidth(),
             onClick = { mode = cards; model.load() }) {
             Text(stringResource(if (cards) R.string.manage_cards else R.string.manage_sets))
@@ -49,23 +66,32 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit) {
     val title = if (cards) R.string.manage_cards else R.string.manage_sets
     AlertDialog(
         onDismissRequest = cancel,
-        title = { Text(stringResource(title)) },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = dimensionResource(R.dimen.space_12)),
+        containerColor = androidx.compose.ui.res.colorResource(R.color.panel),
+        title = {
+            Text(scope?.let { stringResource(R.string.admin_scope, stringResource(title), it) }
+                ?: stringResource(title), color = Ink, fontWeight = FontWeight.Bold)
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6))) {
                 if (model.busy || binder.busy) LinearProgressIndicator()
                 if (model.error != 0) Text(stringResource(model.error), color = MaterialTheme.colorScheme.error)
                 if (fields == null) {
-                    OutlinedTextField(search, { search = it }, singleLine = true,
+                    OutlinedTextField(search, { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                         label = { Text(stringResource(R.string.manage_search)) })
                     val q = search.trim()
-                    val matches = remember(q, binder.cards, model.sets, cards) {
-                        if (cards) binder.cards.filter { it.name.contains(q,true) || it.id.contains(q,true) }
+                    val matches = remember(q, binder.cards, model.sets, cards, scope) {
+                        if (cards) binder.cards.filter {
+                            (scope == null || it.expansionCode == scope) &&
+                                (it.name.contains(q, true) || it.id.contains(q, true))
+                        }
                             .map { it.id to it.name }
                         else model.sets.filter { it.name.contains(q,true) || it.code.contains(q,true) }
                             .map { it.code to it.name }
                     }
                     if (matches.isEmpty() && !model.busy) Text(stringResource(R.string.manage_empty))
-                    LazyColumn(Modifier.weight(1f, fill = false)) {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                         items(matches, key = { it.first }) { (id,name) ->
                             fun select(remove: Boolean) {
                                 original = id
@@ -78,15 +104,18 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit) {
                                         "imageUrl" to it.imageUrl.orEmpty())
                                 }
                             }
-                            Text(name, style = MaterialTheme.typography.titleMedium)
-                            Text(id)
+                            Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
+                            Text(name, color = Ink, fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium)
+                            Text(id, color = Slate, style = MaterialTheme.typography.bodySmall)
                             val count = model.sets.find { it.code == id }?.total ?: 0
                             if (!cards) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.card_count, count, count))
                             Row {
                                 TextButton(enabled = !model.busy && !binder.busy, onClick = { select(false) }) {
                                     Text(stringResource(R.string.manage_edit))
                                 }
-                                TextButton(enabled = !model.busy && !binder.busy && (cards || count == 0),
+                                TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Berry),
+                                    enabled = !model.busy && !binder.busy && (cards || count == 0),
                                     onClick = { select(true) }) { Text(stringResource(R.string.manage_delete)) }
                             }
                             HorizontalDivider()
@@ -109,17 +138,19 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit) {
                                 }
                             }
                         } else OutlinedTextField(fields.getValue(key), { draft = fields + (key to it) },
-                            singleLine = true, label = { Text(stringResource(label)) },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(label)) },
                             enabled = !model.busy && (original == null || key !in listOf("id","code")))
                     }
                 }
             }
         },
         confirmButton = {
-            if (fields == null) TextButton(enabled = !model.busy && !binder.busy, onClick = {
-                if (model.error != 0) model.load() else draft = labels.keys.associateWith { "" }
+            if (fields == null) Button(enabled = !model.busy && !binder.busy, onClick = {
+                if (model.error != 0) model.load() else draft = labels.keys.associateWith {
+                    if (it == "expansionCode") scope.orEmpty() else ""
+                }
             }) { Text(stringResource(if (model.error == 0) R.string.manage_add else R.string.manage_retry)) }
-            else TextButton(enabled = !model.busy && !binder.busy && (deleting || fields.all { (key,v) ->
+            else Button(enabled = !model.busy && !binder.busy && (deleting || fields.all { (key,v) ->
                 key in listOf("types","imageUrl") || v.isNotBlank()
             }), onClick = {
                 model.submit(cards, original, deleting, fields) {
