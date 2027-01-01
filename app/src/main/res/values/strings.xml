@@ -177,4 +177,12 @@
     <string name="admin_scope">%1$s · %2$s</string>
     <string name="admin_loading">—</string>
     <string name="admin_open">Open</string>
+    <string name="admin_edit_card">Edit card</string>
+    <string name="admin_add_card">Add card</string>
+    <string name="admin_identity">Card details</string>
+    <string name="admin_attributes">Classification</string>
+    <string name="admin_art">Card image</string>
+    <string name="admin_preview">Preview of %1$s</string>
+    <string name="admin_art_empty">Enter an HTTPS image URL to preview the card.</string>
+    <string name="admin_https_required">Use a valid HTTPS image URL.</string>
 </resources>
