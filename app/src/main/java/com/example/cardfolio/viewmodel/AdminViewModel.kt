@@ -25,7 +25,7 @@ class AdminViewModel(app: Application) : AndroidViewModel(app) {
         else {
             val body = fields.mapValues<String,String,Any> { it.value.trim() }.toMutableMap()
             if (cards) {
-                body["cardNumber"] = fields.getValue("cardNumber").toIntOrNull() ?: -1
+                body["cardNumber"] = fields.getValue("cardNumber").trim().toIntOrNull() ?: -1
                 body["types"] = fields.getValue("types").split(",").map { it.trim() }.filter { it.isNotEmpty() }
             }
             if (existing == null) api.createRecord(route, body) else api.editRecord(route, existing, body)
@@ -43,6 +43,7 @@ class AdminViewModel(app: Application) : AndroidViewModel(app) {
             catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 error = when ((e as? HttpException)?.code()) {
+                    403 -> R.string.admin_forbidden
                     409 -> R.string.manage_conflict
                     400, 404 -> R.string.manage_invalid
                     401 -> R.string.session_expired
