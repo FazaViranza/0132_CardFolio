@@ -53,6 +53,9 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
     var original by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf(false) }
     val fields = draft
+    val issues = remember(fields, cards) {
+        fields.orEmpty().mapValues { (key, value) -> adminIssue(key, value, cards) }
+    }
     val cancel = {
         if (!model.busy) {
             model.error = 0
@@ -161,6 +164,7 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                             Text(stringResource(section), color = Tide,
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
+                        val issue = issues[key]?.takeIf { fields.getValue(key).isNotEmpty() }
                         if (key == "expansionCode") {
                             var show by remember { mutableStateOf(false) }
                             Box {
@@ -177,8 +181,12 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                         } else OutlinedTextField(fields.getValue(key), {
                             draft = fields + (key to if (key == "imageUrl") it.trim() else it)
                         },
-                            isError = key == "imageUrl" && fields.getValue(key).isNotBlank() &&
-                                !validAdminImage(fields.getValue(key)),
+                            isError = issue != null,
+                            supportingText = if (issue == null) null else ({
+                                val limit = issue.limit
+                                Text(if (limit == null) stringResource(issue.message)
+                                    else stringResource(issue.message, limit))
+                            }),
                             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(label)) },
                             enabled = !model.busy && (original == null || key !in listOf("id","code")))
                     }
@@ -191,13 +199,7 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                     if (it == "expansionCode") scope.orEmpty() else ""
                 }
             }) { Text(stringResource(if (model.error == 0) R.string.manage_add else R.string.manage_retry)) }
-            else Button(enabled = !model.busy && !binder.busy && fields.all { (key,v) ->
-                when (key) {
-                    "types" -> true
-                    "imageUrl" -> v.isBlank() || validAdminImage(v)
-                    else -> v.isNotBlank()
-                }
-            }, onClick = {
+            else Button(enabled = !model.busy && !binder.busy && issues.values.all { it == null }, onClick = {
                 model.submit(cards, original, false, fields) {
                     draft = null
                     original = null
