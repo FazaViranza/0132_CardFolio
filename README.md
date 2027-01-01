@@ -9,7 +9,7 @@ Pengembangan Aplikasi Mobile 2026 · Universitas Muhammadiyah Yogyakarta
 
 ## Tampilan aplikasi
 
-Arsip tampilan sebelum penghapusan mode demo di emulator Android pada 26 Desember 2026. Pilih gambar untuk melihat ukuran penuh.
+Mode demo di emulator Android pada 26 Desember 2026. Pilih gambar untuk melihat ukuran penuh.
 
 | Home | Catalog | Detail |
 | --- | --- | --- |
@@ -39,8 +39,9 @@ Acuan pengembangan adalah **CARDFOLIO-SRS-v0.1** tertanggal 29 November 2026. Ca
 
 1. Buka repository ini di Android Studio dengan JDK 25 dan Android SDK 37.0. Batas minimum perangkat adalah Android 7.0 (API 24).
 2. Jalankan Gradle Sync lalu pilih varian debug. Katalog bawaan tersedia di repository mobile sehingga build tidak memerlukan checkout API.
-3. Pilih **Create account** atau masuk. Build standar menggunakan [API HTTPS](https://cardfolio-api-0132.vercel.app/health) di Vercel dengan PostgreSQL Supabase. Buka Profile untuk menyegarkan koleksi setelah perubahan di perangkat lain.
-4. Untuk server lokal, jalankan [backend](https://github.com/FazaViranza/0132_API_CardFolio) lalu gunakan Gradle property CARDFOLIO_API_BASE_URL=http://10.0.2.2:4000/ pada emulator. Build ulang setelah mengganti URL.
+3. Pada build debug, pilih **Try demo** untuk mencoba tanpa akun. Koleksi, wishlist, catatan dan nama demo tersimpan lokal di perangkat dan tidak berpindah ke akun saat login. Profil demo dipakai bersama oleh siapa pun yang membuka demo di instalasi ini. Gambar yang belum tersimpan memerlukan internet.
+4. Pilih **Create account** atau masuk. Build standar menggunakan [API HTTPS](https://cardfolio-api-0132.vercel.app/health) di Vercel dengan PostgreSQL Supabase. Buka Profile untuk menyegarkan koleksi setelah perubahan di perangkat lain.
+5. Untuk server lokal, jalankan [backend](https://github.com/FazaViranza/0132_API_CardFolio) lalu gunakan Gradle property CARDFOLIO_API_BASE_URL=http://10.0.2.2:4000/ pada emulator. Build ulang setelah mengganti URL.
 
 **Perubahan identitas Android pada 25 Desember.** ID lokal adalah `com.example.cardfolio` dan ID HTTPS adalah `com.example.cardfolio.cloud`. Android memperlakukannya sebagai instalasi terpisah. Cache, sesi, preferensi tema, dan data demo dari instalasi sebelumnya tidak berpindah otomatis. Untuk mengambil kembali data akun terdaftar, masuk ke server dan database yang sama.
 
