@@ -69,7 +69,10 @@ fun ProfileScreen(
                 )
                 Text(user.email, color = Slate, fontSize = textDimension(R.dimen.text_body))
                 Spacer(Modifier.height(dimensionResource(R.dimen.space_8)))
-                Tag(user.role.uppercase())
+                Tag(
+                    if (user.id == 0L) stringResource(R.string.demo_profile)
+                    else user.role.uppercase()
+                )
                 user.createdAt?.let {
                     Text(
                         stringResource(R.string.member_since, it.take(10)),
@@ -194,10 +197,12 @@ fun ProfileScreen(
                     )
                 }
         }
-        OutlinedButton(onClick = refresh, enabled = !binder.busy, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.sync))
+        if (user.id != 0L) {
+            OutlinedButton(onClick = refresh, enabled = !binder.busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.sync))
+            }
         }
-        if (user.role == "admin") {
+        if (user.id != 0L && user.role == "admin") {
             Administration(user.id, binder, refresh)
         }
         TextButton(
