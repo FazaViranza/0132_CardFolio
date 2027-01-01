@@ -94,6 +94,7 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
     if (!authState.authenticated) {
         AuthScreen(
             state = authState,
+            onDemo = authViewModel::enterDemo,
             onLogin = authViewModel::login,
             onRegister = authViewModel::register,
         )
@@ -137,6 +138,7 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
                         ) {
                             Wordmark()
                             Spacer(Modifier.weight(1f))
+                            if (userId == 0L) Tag(stringResource(R.string.demo))
                             Spacer(Modifier.width(dimensionResource(R.dimen.space_10)))
                             Avatar(
                                 authState.user?.name.orEmpty(),
