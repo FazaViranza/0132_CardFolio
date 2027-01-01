@@ -32,14 +32,21 @@ fun AuthScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var reveal by remember { mutableStateOf(false) }
-    val validEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val signupEmail = remember {
+        Regex("""^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$""")
+    }
+    val validEmail = if (register) email.trim().length <= 255 &&
+        signupEmail.matches(email.trim().lowercase())
+    else android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() ||
+        signupEmail.matches(email.trim().lowercase())
+    val validPassword = password.trim().let { it.codePointCount(0, it.length) >= 8 } &&
+        password.toByteArray().size <= 72
     val valid =
         validEmail &&
             password.isNotEmpty() &&
             (!register ||
                 (name.trim().length in 2..60 &&
-                    password.length >= 8 &&
-                    password.toByteArray().size <= 72))
+                    validPassword))
     Column(
         Modifier.fillMaxSize()
             .safeDrawingPadding()
@@ -91,6 +98,9 @@ fun AuthScreen(
                 label = { Text(stringResource(R.string.email)) },
                 singleLine = true,
                 shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16)),
+                isError = register && email.isNotEmpty() && !validEmail,
+                supportingText = if (register && email.isNotEmpty() && !validEmail)
+                    ({ Text(stringResource(R.string.signup_email_error)) }) else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             OutlinedTextField(
@@ -100,6 +110,9 @@ fun AuthScreen(
                 label = { Text(stringResource(R.string.password)) },
                 singleLine = true,
                 shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16)),
+                isError = register && password.isNotEmpty() && !validPassword,
+                supportingText = if (register && password.isNotEmpty() && !validPassword)
+                    ({ Text(stringResource(R.string.signup_password_error)) }) else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 visualTransformation =
                     if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
