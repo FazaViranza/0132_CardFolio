@@ -167,4 +167,14 @@
     <string name="manage_failed">Operation failed. Please try again.</string>
     <string name="manage_retry">Retry</string>
     <string name="manage_choose">Choose an expansion</string>
+    <string name="admin_badge">Admin</string>
+    <string name="admin_workspace">Catalog dashboard</string>
+    <string name="admin_sets">Expansions</string>
+    <string name="admin_cards">Cards</string>
+    <string name="admin_browse">Cards by expansion</string>
+    <string name="admin_filter">Find an expansion</string>
+    <string name="admin_count">%1$,d</string>
+    <string name="admin_scope">%1$s · %2$s</string>
+    <string name="admin_loading">—</string>
+    <string name="admin_open">Open</string>
 </resources>
