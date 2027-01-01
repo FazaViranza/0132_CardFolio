@@ -36,6 +36,17 @@ class AdminFlowTest {
             fill(0, trial + "@example.org")
             fill(1, trial)
             tap(R.string.sign_in, true)
+            waitFor(text(R.string.admin_workspace))
+            tap(R.string.manage_cards, true)
+            waitFor(text(R.string.manage_search))
+            tap(R.string.manage_close)
+            val expansion = "DLR"
+            ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(expansion)
+            val row = ui.onNode(hasText(expansion) and hasClickAction())
+            ui.waitUntil(30000) { runCatching { row.assertIsEnabled() }.isSuccess }
+            row.performScrollTo().performClick()
+            waitFor(ui.activity.getString(R.string.admin_scope, text(R.string.manage_cards), expansion))
+            tap(R.string.manage_close)
             tap(R.string.profile)
             tap(R.string.manage_sets, true)
             tap(R.string.manage_add)
