@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontWeight
 import com.example.cardfolio.ui.theme.*
 import androidx.compose.ui.res.dimensionResource
@@ -64,17 +63,41 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
         }
     }
     val title = if (cards) R.string.manage_cards else R.string.manage_sets
-    AlertDialog(
+    if (deleting && fields != null) {
+        AlertDialog(
+            onDismissRequest = cancel,
+            title = { Text(stringResource(R.string.manage_confirm, fields.getValue("name"))) },
+            text = {
+                if (model.busy) LinearProgressIndicator()
+                else if (model.error != 0) Text(stringResource(model.error), color = Berry)
+            },
+            confirmButton = {
+                TextButton(enabled = !model.busy && !binder.busy, onClick = {
+                    model.submit(cards, original, true, fields) {
+                        deleting = false
+                        draft = null
+                        original = null
+                        refresh()
+                    }
+                }) { Text(stringResource(R.string.manage_delete), color = Berry) }
+            },
+            dismissButton = {
+                TextButton(enabled = !model.busy, onClick = cancel) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+        return
+    }
+    val heading = when {
+        cards && fields != null ->
+            stringResource(if (original == null) R.string.admin_add_card else R.string.admin_edit_card)
+        scope != null -> stringResource(R.string.admin_scope, stringResource(title), scope.orEmpty())
+        else -> stringResource(title)
+    }
+    AdminWorkspace(
         onDismissRequest = cancel,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = dimensionResource(R.dimen.space_12)),
-        containerColor = androidx.compose.ui.res.colorResource(R.color.panel),
-        title = {
-            Text(scope?.let { stringResource(R.string.admin_scope, stringResource(title), it) }
-                ?: stringResource(title), color = Ink, fontWeight = FontWeight.Bold)
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6))) {
+        title = heading,
+        content = {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12))) {
                 if (model.busy || binder.busy) LinearProgressIndicator()
                 if (model.error != 0) Text(stringResource(model.error), color = MaterialTheme.colorScheme.error)
                 if (fields == null) {
@@ -121,13 +144,27 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                             HorizontalDivider()
                         }
                     }
-                } else if (deleting) Text(stringResource(R.string.manage_confirm, fields.getValue("name")))
-                else Column(Modifier.verticalScroll(rememberScrollState())) {
+                } else Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                        .padding(vertical = dimensionResource(R.dimen.space_12)),
+                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_16)),
+                ) {
+                    if (cards) AdminCardPreview(fields.getValue("name"), fields.getValue("imageUrl"))
                     labels.forEach { (key, label) ->
+                        val section = when (key) {
+                            "id" -> R.string.admin_identity
+                            "category" -> R.string.admin_attributes
+                            "imageUrl" -> R.string.admin_art
+                            else -> null
+                        }
+                        if (section != null) {
+                            Text(stringResource(section), color = Tide,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
                         if (key == "expansionCode") {
                             var show by remember { mutableStateOf(false) }
                             Box {
-                                OutlinedButton(onClick = { show = true }) {
+                                OutlinedButton(onClick = { show = true }, modifier = Modifier.fillMaxWidth(), enabled = !model.busy) {
                                     Text(fields.getValue(key).ifBlank { stringResource(R.string.manage_choose) })
                                 }
                                 DropdownMenu(expanded = show, onDismissRequest = { show = false }) {
@@ -137,7 +174,11 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                                     }
                                 }
                             }
-                        } else OutlinedTextField(fields.getValue(key), { draft = fields + (key to it) },
+                        } else OutlinedTextField(fields.getValue(key), {
+                            draft = fields + (key to if (key == "imageUrl") it.trim() else it)
+                        },
+                            isError = key == "imageUrl" && fields.getValue(key).isNotBlank() &&
+                                !validAdminImage(fields.getValue(key)),
                             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(label)) },
                             enabled = !model.busy && (original == null || key !in listOf("id","code")))
                     }
@@ -150,16 +191,20 @@ fun Administration(account: Long, binder: BinderState, refresh: () -> Unit, dash
                     if (it == "expansionCode") scope.orEmpty() else ""
                 }
             }) { Text(stringResource(if (model.error == 0) R.string.manage_add else R.string.manage_retry)) }
-            else Button(enabled = !model.busy && !binder.busy && (deleting || fields.all { (key,v) ->
-                key in listOf("types","imageUrl") || v.isNotBlank()
-            }), onClick = {
-                model.submit(cards, original, deleting, fields) {
+            else Button(enabled = !model.busy && !binder.busy && fields.all { (key,v) ->
+                when (key) {
+                    "types" -> true
+                    "imageUrl" -> v.isBlank() || validAdminImage(v)
+                    else -> v.isNotBlank()
+                }
+            }, onClick = {
+                model.submit(cards, original, false, fields) {
                     draft = null
                     original = null
                     deleting = false
                     refresh()
                 }
-            }) { Text(stringResource(if (deleting) R.string.manage_delete else R.string.save_changes)) }
+            }) { Text(stringResource(R.string.save_changes)) }
         },
         dismissButton = {
             TextButton(onClick = cancel, enabled = !model.busy) {
