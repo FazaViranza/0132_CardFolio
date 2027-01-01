@@ -6,6 +6,7 @@
     <string name="collection">Collection</string>
     <string name="wishlist">Wishlist</string>
     <string name="profile">Profile</string>
+    <string name="demo">Demo</string>
     <string name="sync">Sync</string>
     <string name="all_cards">"All cards  ›"</string>
     <string name="previous_expansion">Previous expansion</string>
@@ -47,6 +48,8 @@
     <string name="sign_in">Sign in</string>
     <string name="already_registered">Already registered? Sign in</string>
     <string name="new_account">New here? Create account</string>
+    <string name="try_demo">"Try demo  ›"</string>
+    <string name="demo_hint">Demo changes stay on this device.</string>
     <string name="back">"‹  Back"</string>
     <string name="view_full_card">Drag to tilt · Tap to enlarge</string>
     <string name="remove_collection">"✓  Collected  ·  Remove"</string>
@@ -54,6 +57,7 @@
     <string name="remove_wishlist">Remove from wishlist</string>
     <string name="add_wishlist">"♡  Add to wishlist"</string>
     <string name="close_hint">Drag to tilt · Tap to close</string>
+    <string name="demo_profile">Demo · Saved on device</string>
     <string name="cards">Cards</string>
     <string name="sets">Sets</string>
     <string name="set_progress">Set progress</string>
@@ -87,13 +91,17 @@
     <string name="invalid_login">Email or password is incorrect.</string>
     <string name="email_taken">Email already registered. Try signing in.</string>
     <string name="invalid_signup">Check your name, email and password.</string>
-    <string name="connection_failed">Cannot connect to CardFolio. Check the server.</string>
+    <string name="connection_failed">Cannot connect to CardFolio. Check the server or try the demo.</string>
+    <string name="saved_local">Saved on this device</string>
     <string name="profile_updated">Profile updated</string>
     <string name="update_failed">Could not update profile</string>
     <string name="cache_failed">Could not open saved cards. Tap Sync to retry.</string>
     <string name="sync_failed">Could not sync. Showing saved data.</string>
     <string name="session_expired">Session expired. Sign out and log in again.</string>
     <string name="change_failed">Change not saved. Check your connection, sync and try again.</string>
+    <string name="demo_name">Zaa</string>
+    <string name="demo_email">collector@example.com</string>
+    <string name="demo_role">demo</string>
     <plurals name="card_count">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
