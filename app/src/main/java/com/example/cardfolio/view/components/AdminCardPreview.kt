@@ -1,6 +1,6 @@
 package com.example.cardfolio.view.components
 
-import android.net.Uri
+import java.net.URI
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,9 +16,10 @@ import com.example.cardfolio.ui.theme.*
 import kotlinx.coroutines.delay
 
 internal fun validAdminImage(value: String): Boolean {
-    val uri = Uri.parse(value.trim())
-    return uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null &&
-        value.trim().none { it.isWhitespace() }
+    val source = value.trim()
+    if (source.length > 2048 || !source.startsWith("https://")) return false
+    val uri = runCatching { URI(source) }.getOrNull() ?: return false
+    return !uri.host.isNullOrBlank() && uri.rawUserInfo == null && uri.port in -1..65535
 }
 
 @Composable
