@@ -5,8 +5,16 @@ import com.example.cardfolio.R
 private val identifier = Regex("[A-Za-z0-9][A-Za-z0-9_-]*")
 private val digits = Regex("[0-9]+")
 
+private val categories = setOf("Pokemon", "Trainer", "Energy")
 private val rarities = setOf("Character Holo Rare","Character Super Rare","Common","Double Rare","Holo Rare","Illustration Rare","Mega Hyper Rare","Radiant Rare","Rainbow Rare","Rare","Secret Rare","Shiny Rare","Shiny Ultra Rare","Special Illustration Rare","Triple Rare","Ultra Rare","Uncommon","Unlisted")
 private val elements = setOf("Colorless","Darkness","Dragon","Fairy","Fighting","Fire","Grass","Lightning","Metal","Psychic","Water")
+
+// Use the same API values for the picker and validation.
+internal val adminChoices = mapOf(
+    "category" to categories,
+    "types" to elements,
+    "rarity" to rarities,
+)
 
 internal data class AdminIssue(val message: Int, val limit: Int? = null)
 
@@ -25,7 +33,7 @@ internal fun adminIssue(key: String, raw: String, card: Boolean, fields: Map<Str
         (value.codePointCount(0, value.length) < 2 || value.none { it.isLetterOrDigit() }))
         return AdminIssue(R.string.admin_short)
     if (key == "code" && value.length < 2) return AdminIssue(R.string.admin_short)
-    if (key == "category" && value !in listOf("Pokemon", "Trainer", "Energy"))
+    if (key == "category" && value !in categories)
         return AdminIssue(R.string.admin_category_error)
     if (key == "rarity" && value !in rarities) return AdminIssue(R.string.admin_rarity_error)
     if (key == "id") {
