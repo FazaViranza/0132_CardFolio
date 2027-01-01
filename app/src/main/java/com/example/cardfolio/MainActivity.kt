@@ -102,6 +102,7 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
     }
 
     // Signed-out users cannot restore a previous collector's navigation stack.
+    val admin = authState.user?.takeIf { it.id != 0L && it.role == "admin" }
     key(userId) {
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
@@ -139,6 +140,7 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
                             Wordmark()
                             Spacer(Modifier.weight(1f))
                             if (userId == 0L) Tag(stringResource(R.string.demo))
+                            else if (admin != null) Tag(stringResource(R.string.admin_badge))
                             Spacer(Modifier.width(dimensionResource(R.dimen.space_10)))
                             Avatar(
                                 authState.user?.name.orEmpty(),
@@ -181,7 +183,7 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
                     ) {
                         val tabs =
                             listOf(
-                                stringResource(R.string.home),
+                                stringResource(if (admin != null) R.string.admin_badge else R.string.home),
                                 stringResource(R.string.catalog),
                                 stringResource(R.string.collection),
                                 stringResource(R.string.wishlist),
@@ -231,7 +233,14 @@ fun CardfolioApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
                 modifier = Modifier.padding(padding),
             ) {
                 composable(HOME) {
-                    DashboardScreen(
+                    if (admin != null) {
+                        Administration(
+                            account = admin.id,
+                            binder = binder,
+                            refresh = cardfolioViewModel::sync,
+                            dashboard = true,
+                        )
+                    } else DashboardScreen(
                         authState.user?.name.orEmpty(),
                         binder,
                         openCard,
