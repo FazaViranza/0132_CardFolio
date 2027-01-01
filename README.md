@@ -45,7 +45,17 @@ Acuan pengembangan adalah **CARDFOLIO-SRS-v0.1** tertanggal 29 November 2026. Ca
 
 **Perubahan identitas Android pada 25 Desember.** ID lokal adalah `com.example.cardfolio` dan ID HTTPS adalah `com.example.cardfolio.cloud`. Android memperlakukannya sebagai instalasi terpisah. Cache, sesi, preferensi tema, dan data demo dari instalasi sebelumnya tidak berpindah otomatis. Untuk mengambil kembali data akun terdaftar, masuk ke server dan database yang sama.
 
-### Alur penggunaan
+### Akses pengguna
+
+| Akses | Cara masuk | Data dan fitur |
+| --- | --- | --- |
+| Tamu | **Try demo** pada build debug | Koleksi, wishlist, catatan dan nama tersimpan di perangkat. |
+| Kolektor | **Create account** atau **Sign in** | Koleksi dan wishlist per akun. Gunakan **Sync** untuk membaca perubahan dari perangkat lain. |
+| Admin | **Sign in** dengan akun yang diberi peran admin di server | Dashboard katalog, pencarian ekspansi, serta pengelolaan kartu dan ekspansi. |
+
+Registrasi memerlukan nama 2–60 karakter, email dengan format valid dan kata sandi minimal 8 karakter setelah mengabaikan spasi di kedua ujungnya, maksimal 72 byte. Jika email sudah terdaftar, gunakan **Sign in**.
+
+### Alur kolektor
 
 - **Home** menampilkan progres. Pilih **Explore set** untuk membuka katalog pada ekspansi tertentu.
 - Di **Catalog**, cari nama atau nomor seperti `#TG5`. Tekan kartu untuk melihat detail, geser untuk memiringkan, lalu ketuk untuk memperbesar.
@@ -53,12 +63,26 @@ Acuan pengembangan adalah **CARDFOLIO-SRS-v0.1** tertanggal 29 November 2026. Ca
 - Di **Collection**, buka menu pengelompokan untuk memilih rarity, ekspansi, kategori, atau semua kartu. **View all** memperluas grup yang berisi lebih dari satu baris.
 - Di **Profile**, gunakan **Edit profile** untuk mengganti nama atau **Appearance** untuk mengganti tema.
 
+### Pengelolaan katalog
+
+Dari dashboard admin, pilih **Manage expansions** untuk membuat atau mengganti nama ekspansi. Pilih **Manage cards** untuk seluruh katalog atau buka satu ekspansi untuk membatasi daftar. Gunakan database lokal saat mencoba operasi tulis.
+
+Pada formulir kartu, cocokkan ID dengan ekspansi dan nomor cetak. Contohnya, `DLR-001` memakai kode `DLR` dan nomor `1`. Pilih satu kategori dan rarity. **Types** menerima beberapa pilihan dan wajib diisi untuk Pokémon. Gambar HTTPS wajib dimuat di pratinjau sebelum kartu bisa disimpan. Mengganti URL akan memulai pemeriksaan ulang.
+
 ## 3. Arsitektur dan pengujian
 
 - Kotlin, Jetpack Compose, MVVM, Navigation Compose dan Material 3.
 - Retrofit dan OkHttp untuk pertukaran JSON dengan API. Penyimpanan token menggunakan EncryptedSharedPreferences.
 - CardListRepository menulis ID koleksi, wishlist dan catatan ke `binder_<id>.json` per akun dengan AtomicFile. Token tersimpan terpisah. Aplikasi tidak menggunakan Room.
 - Coil memuat gambar dari [Limitless](https://limitlesstcg.com/cards). Katalog lokal menggabungkan [Delta Reign](app/src/main/java/com/example/cardfolio/data/catalog/DeltaReignCatalog.kt) dan [data ekspansi](app/src/main/assets/expansions.tsv).
+
+### Contoh alur dari tombol ke database
+
+Saat kolektor memilih **Add to collection**, [CardfolioViewModel](app/src/main/java/com/example/cardfolio/viewmodel/CardfolioViewModel.kt) mengirim perubahan lewat [Retrofit](app/src/main/java/com/example/cardfolio/data/remote/CardfolioApi.kt). [API daftar](https://github.com/FazaViranza/0132_API_CardFolio/blob/main/src/routes/lists.js) memindahkan kartu dari wishlist ke koleksi dalam satu transaksi PostgreSQL dan mempertahankan catatan. Setelah berhasil, aplikasi memperbarui data lokal melalui [CardListRepository](app/src/main/java/com/example/cardfolio/data/repository/CardListRepository.kt). Compose menampilkan perubahan dari state ViewModel.
+
+### Cakupan pengujian
+
+Perubahan 1 Januari belum diuji ulang di emulator atau HP fisik. [Tes admin](app/src/probe/java/com/example/cardfolio/AdminFlowTest.kt) mencakup pemilihan beberapa tipe dan perubahan URL gambar. Siapkan koneksi internet untuk memuat gambar uji.
 
 Pada 28 Desember, 15 unit test, 10 tes instrumentasi standar, 1 tes admin, 4 tahap sinkronisasi dan 1 alur akun lulus. Tes API dijalankan terpisah pada PostgreSQL sementara. Pengujian dua emulator melalui HTTPS dilakukan saat deployment. Perangkat lain membaca perubahan saat login atau refresh. Pengujian HP fisik masih terbuka.
 
@@ -85,7 +109,7 @@ Di Linux atau macOS gunakan `bash gradlew` sebagai pengganti `.\gradlew.bat`. Ja
 
 ## 4. Progres mingguan
 
-Rekap diperbarui 29 Desember 2026. Tanggal commit dikonversi ke WIB. Rentang pertemuan dikelompokkan berdasarkan minggu kalender Senin–Minggu, dengan periode terakhir dibatasi tenggat 30 Desember. Nomor pertemuan merupakan pemetaan kalender, bukan bukti kehadiran.
+Rekap diperbarui 1 Januari 2027. Tanggal commit dikonversi ke WIB. Rentang pertemuan dikelompokkan berdasarkan minggu kalender Senin–Minggu, dengan periode terakhir dibatasi tenggat 30 Desember. Nomor pertemuan merupakan pemetaan kalender, bukan bukti kehadiran.
 
 Sebelum pemisahan repository, terdapat 60 commit di `master`. Perubahan dari branch [feature/full-cardfolio-build](https://github.com/FazaViranza/0132_CardFolio/tree/33178fe2750ed4c4a7a12fb964ba02dbfec50877) juga dicantumkan bila relevan. Minggu tanpa commit tidak diisi dengan pekerjaan dari tanggal lain.
 
@@ -134,4 +158,10 @@ Tidak ditemukan commit pada periode ini dalam riwayat yang diperiksa.
 - **28 Des** — [Pemulihan data saat jaringan gagal](https://github.com/FazaViranza/0132_CardFolio/commit/c5bb26d), [perbaikan status sinkronisasi](https://github.com/FazaViranza/0132_CardFolio/commit/4adf94a) dan [uji alur akun](https://github.com/FazaViranza/0132_CardFolio/commit/c75912a). Lint debug selesai dengan 0 error dan 13 saran pembaruan versi.
 - **29 Des** — [Pengujian keamanan API](https://github.com/FazaViranza/0132_API_CardFolio/blob/main/test/api.mjs) memeriksa sesi, role dan pemisahan akun. Setelah kartu yang sama disimpan oleh A dan B, penghapusan oleh A menghilangkan baris A di PostgreSQL. Catatan B dan kartu katalog tetap ada. Pengujian ini mencakup Collection serta Wishlist.
 
-- **29 Des** — Menghapus akses demo. Login atau registrasi diperlukan untuk masuk. Lima tes navigasi kini menggunakan akun kolektor sementara di API lokal melalui `run-p3.ps1`.
+- **29 Des** — Akses demo sempat dihapus pada versi ini dan kembali tersedia pada build debug 1 Januari. Lima tes navigasi kini menggunakan akun kolektor sementara di API lokal melalui `run-p3.ps1`.
+
+### Pembaruan 1 Januari 2027 · WIB
+
+- Mengembalikan demo lokal pada build debug [d4b6a49](https://github.com/FazaViranza/0132_CardFolio/commit/d4b6a494a3884cc60385166e21d7b7baaebd2e08) dan menambahkan dashboard khusus admin [0fa8da4](https://github.com/FazaViranza/0132_CardFolio/commit/0fa8da4ee40eb1fa1b5d8e3f501d502e78134190).
+- Mewajibkan pratinjau gambar sebelum menyimpan kartu [b10670f](https://github.com/FazaViranza/0132_CardFolio/commit/b10670fff644e28237115a7644164d1aff9eab04) serta menambahkan dropdown kategori, tipe dan rarity [237c365](https://github.com/FazaViranza/0132_CardFolio/commit/237c365a78460929873991cb23aaa8d127cc140e).
+- Memperbarui skenario pengujian untuk memeriksa dua tipe setelah kartu dibuka kembali [9049797](https://github.com/FazaViranza/0132_CardFolio/commit/9049797f6aa15c69549bbbb75dda421f9b6873fc).
