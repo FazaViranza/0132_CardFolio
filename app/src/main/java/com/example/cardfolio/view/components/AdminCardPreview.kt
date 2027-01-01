@@ -14,6 +14,13 @@ import androidx.compose.ui.res.stringResource
 import com.example.cardfolio.R
 import com.example.cardfolio.ui.theme.*
 import kotlinx.coroutines.delay
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal fun validAdminImage(value: String): Boolean {
     val source = value.trim()
@@ -23,15 +30,32 @@ internal fun validAdminImage(value: String): Boolean {
 }
 
 @Composable
-internal fun AdminCardPreview(name: String, url: String) {
-    val source = url.trim()
-    var ready by remember { mutableStateOf(source) }
-    LaunchedEffect(source) {
-        if (ready != source) {
-            delay(450L)
-            ready = source
+internal fun rememberAdminArtwork(source: String): CardImageState {
+    val context = LocalContext.current.applicationContext
+    val image = remember(source) { CardImageState() }
+    LaunchedEffect(image, image.attempt) {
+        if (!validAdminImage(source)) return@LaunchedEffect
+        image.failed = false
+        delay(450L)
+        try {
+            image.bitmap = withTimeoutOrNull(12_000L) {
+                val request = ImageRequest.Builder(context).data(source).build()
+                val result = context.imageLoader.execute(request) as? SuccessResult
+                result?.drawable?.toBitmap()?.asImageBitmap()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            image.bitmap = null
         }
+        image.failed = image.bitmap == null
     }
+    return image
+}
+
+@Composable
+internal fun AdminCardPreview(name: String, url: String, image: CardImageState = rememberAdminArtwork(url.trim())) {
+    val source = url.trim()
     val ratio = LocalContext.current.resources.getFraction(R.fraction.card_ratio, 1, 1)
     Box(
         Modifier.fillMaxWidth().background(Ice, RoundedCornerShape(dimensionResource(R.dimen.radius_16)))
@@ -45,9 +69,8 @@ internal fun AdminCardPreview(name: String, url: String) {
                 Modifier.width(dimensionResource(R.dimen.admin_preview_width)).aspectRatio(ratio),
                 contentAlignment = Alignment.Center,
             ) {
-                if (source != ready) CircularProgressIndicator(color = Tide)
-                else CardArt(
-                    rememberCardImage(source, source.replace("_R_EN.png", "_R_EN_SM.png").takeIf { it != source }),
+                CardArt(
+                    image,
                     stringResource(R.string.admin_preview, name),
                     Modifier.fillMaxSize(),
                     allowRetry = true,
